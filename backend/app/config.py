@@ -1,23 +1,38 @@
 import os
-import pymysql
+import shutil
 from datetime import timedelta
 
-# 🔹 Make PyMySQL act like MySQLdb (Windows fix)
-pymysql.install_as_MySQLdb()
+def _get_database_uri():
+    if os.environ.get('DATABASE_URL'):
+        return os.environ['DATABASE_URL']
+    if os.environ.get('VERCEL'):
+        tmp_db = '/tmp/eazyworld.db'
+        src_db = os.path.join(os.path.dirname(__file__), 'eazyworld.db')
+        if not os.path.exists(tmp_db) and os.path.exists(src_db):
+            try:
+                shutil.copy2(src_db, tmp_db)
+            except Exception:
+                pass
+        return f'sqlite:///{tmp_db}'
+    # Local default: MySQL via PyMySQL
+    try:
+        import pymysql
+        pymysql.install_as_MySQLdb()
+    except ImportError:
+        pass
+    return 'mysql+pymysql://root:root123@localhost/eazyworld_tpi'
 
 class Config:
     # Flask Secret Key
     SECRET_KEY = os.environ.get('SECRET_KEY', 'eazyworld-m3cars-secret-key-2026')
 
-    # Database configuration: MySQL via PyMySQL
-    SQLALCHEMY_DATABASE_URI = os.environ.get(
-        'DATABASE_URL', 'mysql+pymysql://root:root123@localhost/eazyworld_tpi'
-    )
+    # Database configuration: DATABASE_URL env var, SQLite on Vercel, or local MySQL
+    SQLALCHEMY_DATABASE_URI = _get_database_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     CORS_HEADERS = 'Content-Type'
 
     # File upload configuration
-    UPLOAD_FOLDER = os.path.join(os.getcwd(), 'uploads')
+    UPLOAD_FOLDER = '/tmp/uploads' if os.environ.get('VERCEL') else os.path.join(os.getcwd(), 'uploads')
     ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'pdf', 'docx', 'xlsx'}
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16MB max file size
 

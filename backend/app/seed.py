@@ -3,7 +3,7 @@ from sqlalchemy import inspect, text
 from app.extensions import db
 import app.models  # noqa: F401 - ensure all models are registered on db.metadata
 from app.models import (
-    Candidate, Equipment, TpiInspection, RenewalRecord
+    User, Candidate, Equipment, TpiInspection, RenewalRecord
 )
 
 def sync_missing_columns():
@@ -60,6 +60,23 @@ def sync_missing_columns():
 def seed_database():
     db.create_all()
     sync_missing_columns()
+
+    # 0. Seed default Admin user if none exist
+    if User.query.count() == 0:
+        admin_user = User(
+            username="admin",
+            name="Admin User",
+            firstName="Admin",
+            lastName="User",
+            email="admin@eazyworld.com",
+            role="Admin",
+            status="active",
+            access="Full (Admin)",
+            fullAccess=True
+        )
+        admin_user.set_password("admin123")
+        db.session.add(admin_user)
+        db.session.commit()
 
     # 10. Seed Equipments
     if Equipment.query.count() == 0:
