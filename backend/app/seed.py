@@ -61,10 +61,10 @@ def seed_database():
     db.create_all()
     sync_missing_columns()
 
-    # 0. Seed default Admin user if none exist
-    if User.query.count() == 0:
+    # 0. Ensure default Admin user exists
+    if not User.query.filter_by(email="admin@eazyworld.com").first():
         admin_user = User(
-            username="admin",
+            username="eazyadmin",
             name="Admin User",
             firstName="Admin",
             lastName="User",
@@ -74,7 +74,7 @@ def seed_database():
             access="Full (Admin)",
             fullAccess=True
         )
-        admin_user.set_password("admin123")
+        admin_user.set_password("Admin@123")
         db.session.add(admin_user)
         db.session.commit()
 
